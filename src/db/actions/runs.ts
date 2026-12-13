@@ -1,120 +1,89 @@
+import 'server-only';
+import { desc, eq } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { Ulid } from 'id128';
-import { sql } from '..';
+import { getDb } from '..';
+import { run, type Run } from '../schema';
 
-export interface Run {
-  runId: number;
-  publicId: string;
-  name: string;
-  whyBlood: string;
-  whyKnife: string;
-  whatYouDone: string;
-  hadKill: boolean;
-  judgeId: number | null;
-}
-
-export type RunColums = Array<keyof Run>;
+export type { Run };
 export type RunCreator = Omit<Run, 'runId' | 'publicId' | 'judgeId'>;
-
 export type SafeRun = Omit<Run, 'runId' | 'judgeId'>;
-export type SafeRunColums = Array<keyof SafeRun>;
 
 export const getLatestRunData = async () => {
-  const colums: RunColums = [
-    'name',
-    'whyBlood',
-    'whyKnife',
-    'whatYouDone',
-    'hadKill',
-  ];
+  const [latestRun] = await getDb()
+    .select({
+      name: run.name,
+      whyBlood: run.whyBlood,
+      whyKnife: run.whyKnife,
+      whatYouDone: run.whatYouDone,
+      hadKill: run.hadKill,
+    })
+    .from(run)
+    .orderBy(desc(run.runId))
+    .limit(1);
 
-  const latestRun = await sql<Run[]>`
-    SELECT ${sql(colums)} FROM run ORDER BY run_id DESC LIMIT 1
-  `;
-
-  if (latestRun.length === 0) {
-    return null;
-  }
-
-  return latestRun[0];
+  return latestRun ?? null;
 };
-
-export const getLatestRunId = async () => {
-  const latestRunId = await sql<Array<Pick<Run, 'runId'>>>`
-    SELECT run_id FROM run ORDER BY run_id DESC LIMIT 1
-  `;
-
-  if (latestRunId.length === 0) {
-    return null;
-  }
-
-  return latestRunId[0].runId;
-};
-
-type createRunReturn = Pick<Run, 'publicId'>;
-type createRunDbReturn = Pick<Run, 'publicId' | 'runId'>;
 
 export const createRun = async (
-  runDataParams: RunCreator,
-): Promise<createRunReturn> => {
-  const latestRunId = await getLatestRunId();
+  runData: RunCreator,
+): Promise<Pick<Run, 'publicId'>> => {
+  const db = getDb();
 
-  const runData = {
-    ...runDataParams,
-    publicId: Ulid.generate().toCanonical(),
-  };
+  return db.transaction(async (tx) => {
+    const [latest] = await tx
+      .select({ runId: run.runId })
+      .from(run)
+      .orderBy(desc(run.runId))
+      .limit(1);
 
-  const [newRun] = await sql<createRunDbReturn[]>`
-    INSERT INTO run ${sql(runData)} RETURNING public_id, run_id
-  `;
+    const [newRun] = await tx
+      .insert(run)
+      .values({ ...runData, publicId: Ulid.generate().toCanonical() })
+      .returning({ publicId: run.publicId, runId: run.runId });
 
-  if (latestRunId) {
-    await sql`
-      UPDATE run
-      SET judge_id = ${newRun.runId}
-      WHERE run_id = ${latestRunId}
-    `;
-  }
+    if (latest) {
+      await tx
+        .update(run)
+        .set({ judgeId: newRun.runId })
+        .where(eq(run.runId, latest.runId));
+    }
 
-  return {
-    publicId: newRun.publicId,
-  };
+    return { publicId: newRun.publicId };
+  });
 };
 
-export type getFateByIdReturn = { beenKilled: boolean };
-
+/** `'error'` if the code is unknown, otherwise the judge's verdict (null = pending). */
 export const getFateById = async (id: string) => {
-  const run = await sql<getFateByIdReturn[]>`
-   SELECT run_judge.had_kill AS "beenKilled", run.judge_id
-   FROM run
-   INNER JOIN run AS run_judge
-   ON run.judge_id = run_judge.run_id
-   WHERE run.public_id = ${id};
-`;
+  const judge = alias(run, 'run_judge');
 
-  if (run.length === 0) {
-    return 'error';
+  const [result] = await getDb()
+    .select({ beenKilled: judge.hadKill })
+    .from(run)
+    .innerJoin(judge, eq(run.judgeId, judge.runId))
+    .where(eq(run.publicId, id))
+    .limit(1);
+
+  if (!result) {
+    return 'error' as const;
   }
 
-  return run[0].beenKilled;
+  return result.beenKilled;
 };
 
-export const getRunDataById = async (id: string) => {
-  const colums: SafeRunColums = [
-    'hadKill',
-    'name',
-    'whatYouDone',
-    'whyBlood',
-    'whyKnife',
-    'publicId',
-  ];
+export const getRunDataById = async (id: string): Promise<SafeRun | null> => {
+  const [result] = await getDb()
+    .select({
+      hadKill: run.hadKill,
+      name: run.name,
+      whatYouDone: run.whatYouDone,
+      whyBlood: run.whyBlood,
+      whyKnife: run.whyKnife,
+      publicId: run.publicId,
+    })
+    .from(run)
+    .where(eq(run.publicId, id))
+    .limit(1);
 
-  const run = await sql<SafeRun[]>`
-    SELECT ${colums} FROM run WHERE public_id = ${id}
-  `;
-
-  if (run.length === 0) {
-    return null;
-  }
-
-  return run[0];
+  return result ?? null;
 };

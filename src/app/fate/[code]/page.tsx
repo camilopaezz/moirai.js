@@ -1,16 +1,15 @@
 import { getFateById } from '@/db/actions/runs';
 import Heading from '@/components/Heading';
 import { notFound } from 'next/navigation';
-import { FC } from 'react';
 
 type Props = {
-  params: {
+  params: Promise<{
     code: string;
-  };
+  }>;
 };
 
-const FatePage: FC<Props> = async ({ params }) => {
-  const { code } = params;
+const FatePage = async ({ params }: Props) => {
+  const { code } = await params;
 
   if (code.length !== 26) {
     return notFound();

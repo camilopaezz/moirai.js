@@ -1,0 +1,8 @@
+# esbuild's postinstall only verifies the platform binary; the binary itself
+# comes from optional deps, so skipping it is safe and keeps installs quiet.
+allowBuilds:
+  esbuild: false
+
+overrides:
+  # drizzle-kit still pulls esbuild 0.18 via @esbuild-kit (GHSA-67mh-4wv8-2f99).
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
