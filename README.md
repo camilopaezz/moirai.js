@@ -9,39 +9,38 @@ A web and text based implementation of the [moirai](https://hypernexus.itch.io/m
 
 ## Stack
 
-- Nextjs 14
-- Tailwind-css
-- Typescript
-- Neon serverless Posgresql
-- Drizzle
+- Next.js 16 (App Router) + React 19
+- Tailwind CSS
+- TypeScript
+- PostgreSQL via Drizzle ORM (`postgres` driver); Neon in production
 
 ## Getting Started
 
-First, install dependencies using pnpm:
+Install dependencies with pnpm:
 
 ```bash
-$ pnpm i
+pnpm i
 ```
 
 ### Setup database
 
-We choose Neon DB, but feel free to use whatever you want, see `/src/db/drizzle.ts`
-
-- Copy `.env.example` and rename it to `.env` fill `NEON_DATABASE_URL`.
-
-- Run script `db:push` to sync schemas.
+Any Postgres works. For local development, start the bundled one:
 
 ```bash
-$ pnpm run db:push
+docker compose up -d
+cp .env.example .env     # DATABASE_URL already points at the local container
+pnpm db:push             # create the `run` table from src/db/schema.ts
+pnpm db:seed             # insert the first run so /play has a story to judge
 ```
+
+In production set `DATABASE_URL` to the pooled connection string of your
+hosted database, then run `db:push` and `db:seed` against it once.
 
 ### Start dev server
 
 ```bash
-$ pnpm run dev
+pnpm dev
 ```
-
-Now can start editing the page by modifying `app/page.tsx`.
 
 ## Learn More
 
