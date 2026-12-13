@@ -1,12 +1,19 @@
 'use server';
 
-import { RunCreator } from '@/db/actions/runs';
 import { createRun } from '@/db/actions/runs';
+import { parseSubmission } from '@/lib/answers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-export const submitData = async (data: RunCreator) => {
-  const { publicId } = await createRun(data);
+// Server actions are public endpoints: don't trust the shape the client sends.
+export const submitData = async (data: unknown) => {
+  const submission = parseSubmission(data);
+
+  if (!submission) {
+    throw new Error('Invalid submission');
+  }
+
+  const { publicId } = await createRun(submission);
 
   revalidatePath('/play');
   revalidatePath(`/fate/${publicId}`);

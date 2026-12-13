@@ -8,6 +8,7 @@ import AnimatedText from '@/components/AnimatedText';
 import { submitData } from './action';
 import InteractionsList from '../InteractionsList';
 import { AnswerInput } from '../AnswerInput';
+import { isAnswerField, isValidAnswer } from '@/lib/answers';
 
 interface PlayboxProps {
   prevValues: PrevValues;
@@ -33,9 +34,16 @@ const Playbox: FC<PlayboxProps> = ({ prevValues }) => {
 
   const [input, setInput] = useState<InputState>(defaultInput);
   const [hadKill, setHadKill] = useState<boolean>(false);
-  const [question, setQuestion] = useState(
-    () => questionTree.getQuestion('0000')!,
+  const [question, setQuestion] = useState(() =>
+    questionTree.getQuestion('0000')!,
   );
+
+  // A question with an input can't be left until its answer is valid.
+  const inputName = question.input?.name;
+  const answerReady =
+    !inputName ||
+    !isAnswerField(inputName) ||
+    isValidAnswer(inputName, input[inputName]);
 
   const goToQuestion = (next: Question) => {
     if (next.key === '6000_kill') setHadKill(true);
@@ -70,6 +78,7 @@ const Playbox: FC<PlayboxProps> = ({ prevValues }) => {
         question={question}
         questionTree={questionTree}
         setQuestion={goToQuestion}
+        locked={!answerReady}
       />
     </motion.div>
   );
