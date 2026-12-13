@@ -7,7 +7,7 @@ const Transition = ({ children }: { children: ReactNode }) => {
   return (
     <LazyMotion features={domMax}>
       <motion.div
-        className="min-h-[calc(100%_-_120px)]"
+        className="min-h-[calc(100%-120px)]"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
