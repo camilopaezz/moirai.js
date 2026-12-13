@@ -1,16 +1,15 @@
 import Heading from '@/components/Heading';
 import Link from 'next/link';
-import { FC } from 'react';
 import { GoLinkExternal } from 'react-icons/go';
 
 type Props = {
-  params: {
+  params: Promise<{
     code: string;
-  };
+  }>;
 };
 
-const CodePage: FC<Props> = ({ params }) => {
-  const { code } = params;
+const CodePage = async ({ params }: Props) => {
+  const { code } = await params;
   const fatePath = `/fate/${code}`;
   const fateUrl = 'moiraijs.vercel.app'.concat(fatePath);
 

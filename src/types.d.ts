@@ -17,6 +17,6 @@ export interface Question {
   key: string;
   content: string[];
   input?: { name: string };
-  variables?: any;
+  variables?: Record<string, boolean | undefined>;
   interactions: Interaction[];
 }

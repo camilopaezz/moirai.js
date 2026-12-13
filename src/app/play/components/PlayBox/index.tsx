@@ -1,7 +1,7 @@
 'use client';
 
-import { FC, useEffect, useRef, useState } from 'react';
-import { PrevValues } from '../../../../types';
+import { FC, useEffect, useState } from 'react';
+import { PrevValues, Question } from '../../../../types';
 import { Questions } from '../../interact/questions';
 import { m as motion } from 'framer-motion';
 import AnimatedText from '@/components/AnimatedText';
@@ -29,23 +29,19 @@ const defaultInput: InputState = {
 };
 
 const Playbox: FC<PlayboxProps> = ({ prevValues }) => {
-  const questionTree = useRef(new Questions(prevValues));
+  const [questionTree] = useState(() => new Questions(prevValues));
 
   const [input, setInput] = useState<InputState>(defaultInput);
   const [hadKill, setHadKill] = useState<boolean>(false);
   const [question, setQuestion] = useState(
-    questionTree.current.getQuestion('0000')!,
+    () => questionTree.getQuestion('0000')!,
   );
 
-  useEffect(() => {
-    if (question.key === '6000_kill') {
-      setHadKill(true);
-    }
-
-    if (question.key === '6000_let_go') {
-      setHadKill(false);
-    }
-  }, [question]);
+  const goToQuestion = (next: Question) => {
+    if (next.key === '6000_kill') setHadKill(true);
+    if (next.key === '6000_let_go') setHadKill(false);
+    setQuestion(next);
+  };
 
   useEffect(() => {
     if (question.key === 'END') {
@@ -72,8 +68,8 @@ const Playbox: FC<PlayboxProps> = ({ prevValues }) => {
       {/* INTERACTIONS */}
       <InteractionsList
         question={question}
-        questionTreeRef={questionTree}
-        setQuestion={setQuestion}
+        questionTree={questionTree}
+        setQuestion={goToQuestion}
       />
     </motion.div>
   );

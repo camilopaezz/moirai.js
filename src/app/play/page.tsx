@@ -1,6 +1,9 @@
 import { getLatestRunData } from '@/db/actions/runs';
 import Playbox from './components/PlayBox';
 
+// Always show the latest run; also keeps `next build` from needing the DB.
+export const dynamic = 'force-dynamic';
+
 const PlayPage = async () => {
   const latestRun = await getLatestRunData();
 

@@ -1,17 +1,17 @@
-import { Dispatch, FC, MutableRefObject, SetStateAction, useMemo } from 'react';
+import { FC, useMemo } from 'react';
 
 import { Interaction, Question } from '@/types';
 import { Questions } from '../../interact/questions';
 
 interface InteractionListProps {
   question: Question;
-  questionTreeRef: MutableRefObject<Questions>;
-  setQuestion: Dispatch<SetStateAction<Question>>;
+  questionTree: Questions;
+  setQuestion: (question: Question) => void;
 }
 
 const InteractionsList: FC<InteractionListProps> = ({
   question,
-  questionTreeRef: questionTree,
+  questionTree,
   setQuestion,
 }) => {
   const filteredInteractions = useMemo(() => {
@@ -19,7 +19,7 @@ const InteractionsList: FC<InteractionListProps> = ({
 
     const filtered: Interaction[] = interactions.filter(
       (interaction: Interaction) => {
-        return questionTree.current.areRequirementsMet(
+        return questionTree.areRequirementsMet(
           question.key,
           interaction.requires || [],
         );
@@ -35,11 +35,11 @@ const InteractionsList: FC<InteractionListProps> = ({
         <div
           key={interaction.description}
           onClick={() => {
-            questionTree.current.dispatch(
+            questionTree.dispatch(
               question.key,
               interaction.dispatch || [],
             );
-            setQuestion(questionTree.current.getQuestion(interaction.ref)!);
+            setQuestion(questionTree.getQuestion(interaction.ref)!);
           }}
           className="flex h-12 cursor-pointer items-center px-4 hover:underline"
         >
