@@ -6,3 +6,5 @@ allowBuilds:
 overrides:
   # drizzle-kit still pulls esbuild 0.18 via @esbuild-kit (GHSA-67mh-4wv8-2f99).
   '@esbuild-kit/core-utils>esbuild': ^0.25.12
+  # GHSA-w3gc-668g-rf8f: eslint pulls cross-spawn 7.x
+  cross-spawn: ^8.0.0
